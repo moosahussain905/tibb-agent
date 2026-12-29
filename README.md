@@ -14,10 +14,12 @@
 Settings میں اکاؤنٹ کو Professional (Creator یا Business) کریں۔
 
 ### 2. Meta ٹوکن
-1. [developers.facebook.com](https://developers.facebook.com) پر app بنائیں اور اس میں Instagram شامل کریں۔
-2. **Instagram > API setup with Instagram login** کھولیں اور اپنا اکاؤنٹ جوڑیں۔
-3. اجازتیں: `instagram_business_basic` اور `instagram_business_content_publish`
-4. **Generate token** دبائیں اور ٹوکن کاپی کریں۔ یہ 60 دن چلتا ہے۔
+1. [developers.facebook.com/apps](https://developers.facebook.com/apps) پر **Create App**، use case: **Manage messaging & content on Instagram**
+2. **Use cases > Customize > API setup with Unified login**
+3. Business portfolio بنائیں اور اس میں انسٹاگرام اکاؤنٹ شامل کریں۔
+4. **Create new configuration > Create from template** (اس میں `instagram_content_publish` ہونا چاہیے)
+5. **Generate access tokens > Add account**، Instagram Tester کی دعوت instagram.com پر قبول کریں، پھر **Generate token**
+6. ٹوکن کی میعاد configuration کے Preview میں لکھی ہوتی ہے۔ وہ "never expire" ہو تو `GH_PAT` کی ضرورت نہیں۔
 
 ### 3. GitHub
 ایک نیا **public** repository بنائیں (انسٹاگرام کو تصویر کا کھلا لنک چاہیے)، پھر اس فولڈر میں:
@@ -40,7 +42,7 @@ git push -u origin main
 |---|---|---|
 | `IG_TOKEN` | Meta والا ٹوکن | ہاں |
 | `ANTHROPIC_API_KEY` | دوسرے ہفتے سے نئی احادیث کا ترجمہ (الگ سے پیسے لگتے ہیں) | دوسرے ہفتے سے |
-| `GH_PAT` | fine-grained GitHub token، صرف اسی repo پر، Secrets: Read and write۔ اس سے انسٹاگرام ٹوکن خود تازہ ہوتا ہے | 60 دن سے پہلے |
+| `GH_PAT` | fine-grained GitHub token، صرف اسی repo پر، Secrets: Read and write۔ صرف پرانے Instagram Login ٹوکن (IG سے شروع) کو تازہ کرنے کے لیے | عام طور پر نہیں |
 
 ٹوکن کبھی کسی فائل یا چیٹ میں نہ لکھیں۔
 

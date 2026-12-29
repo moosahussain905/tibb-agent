@@ -320,8 +320,25 @@ def image_url(i):
 
 # ---------- Instagram ----------
 def ig(method, path, **kw):
-    return http(method, f"https://graph.instagram.com/{CFG['graph_version']}/{path}",
+    # Tokens from Instagram Login start with "IG". Unified Login, the only choice for new apps, uses the Facebook host.
+    host = "graph.instagram.com" if os.environ["IG_TOKEN"].startswith("IG") else "graph.facebook.com"
+    return http(method, f"https://{host}/{CFG['graph_version']}/{path}",
                 {"Authorization": f"Bearer {os.environ['IG_TOKEN']}"}, **kw)
+
+
+def account():
+    """(id, username) of the page to post to. Never posts to an account other than page_handle."""
+    want = CFG["page_handle"].lstrip("@").lower()
+    if os.environ["IG_TOKEN"].startswith("IG"):
+        me = ig("GET", "me?fields=user_id,username")
+        found = [(me["user_id"], me["username"])]
+    else:
+        ids = [x["id"] for x in ig("GET", "me/assigned_instagram_accounts").get("data", [])]
+        found = [(n, ig("GET", f"{n}?fields=username")["username"]) for n in ids]
+    for n, name in found:
+        if name.lower() == want:
+            return n, name
+    raise SystemExit(f"the token does not cover @{want}; it covers: {[n for _, n in found] or 'no account'}")
 
 
 def push(message):
@@ -350,8 +367,8 @@ def post():
     if not os.environ.get("IG_TOKEN"):
         raise SystemExit("IG_TOKEN is not set")
     try:
-        me = ig("GET", "me?fields=user_id,username")
-        box = ig("POST", f"{me['user_id']}/media", form={"image_url": image_url(i), "caption": caption(i, src[i["key"]]),
+        user, name = account()
+        box = ig("POST", f"{user}/media", form={"image_url": image_url(i), "caption": caption(i, src[i["key"]]),
                                                          "alt_text": f"{i['topic_en']}: {i['english']}"[:900]})["id"]
         for _ in range(30):
             state = ig("GET", f"{box}?fields=status_code")["status_code"]
@@ -367,7 +384,7 @@ def post():
     save(q)
     push(f"Publishing {i['id']}")
     try:
-        media = ig("POST", f"{me['user_id']}/media_publish", form={"creation_id": box})["id"]
+        media = ig("POST", f"{user}/media_publish", form={"creation_id": box})["id"]
     except urllib.error.HTTPError as e:
         if e.code < 500:  # clearly refused, so it is safe to try again next time
             i["status"] = "review"
@@ -377,10 +394,12 @@ def post():
     i.update(status="posted", media_id=media)
     save(q)
     push(f"Posted {i['id']}")
-    log("posted", i["id"], "to", me["username"])
+    log("posted", i["id"], "to", name)
 
 
 def refresh():
+    if not os.environ.get("IG_TOKEN", "").startswith("IG"):
+        return log("nothing to do: only Instagram Login tokens are extended here")
     url = "https://graph.instagram.com/refresh_access_token?" + urllib.parse.urlencode(
         {"grant_type": "ig_refresh_token", "access_token": os.environ["IG_TOKEN"]})
     try:
