@@ -1,0 +1,35 @@
+name: 1 Weekly posts
+on:
+  schedule:
+    - cron: "23 14 * * 6" # Saturday, UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: queue
+jobs:
+  weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          pip install playwright
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - run: python bot.py prepare
+      - name: Save pictures
+        run: |
+          git add queue posts
+          git diff --cached --quiet || { git commit -m "New posts for approval"; git push; }
+      - run: python bot.py issue
+      - name: Save issue number
+        run: |
+          git add queue
+          git diff --cached --quiet || { git commit -m "Approval issue opened"; git push; }

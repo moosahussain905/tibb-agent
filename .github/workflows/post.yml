@@ -1,0 +1,25 @@
+name: 2 Post to Instagram
+on:
+  schedule:
+    - cron: "17 */5 * * *" # 00, 05, 10, 15, 20 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: read
+concurrency:
+  group: queue
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - run: python3 bot.py post

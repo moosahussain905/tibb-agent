@@ -1,0 +1,16 @@
+name: 3 Extend Instagram token
+on:
+  schedule:
+    - cron: "41 9 1,15 * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      GH_TOKEN: ${{ secrets.GH_PAT }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 bot.py refresh
